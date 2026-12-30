@@ -6772,10 +6772,14 @@ export function AppSidebar() {
               active={false}
               to="/chat"
               search={
-                showReturnToChat && runningTarget
-                  ? runningTarget.compare
-                    ? { compare: runningTarget.id }
-                    : { thread: runningTarget.id }
+                showReturnToChat
+                  ? runningTarget
+                    ? runningTarget.compare
+                      ? { compare: runningTarget.id }
+                      : { thread: runningTarget.id }
+                    : storeThreadId
+                      ? { thread: storeThreadId }
+                      : undefined
                   : undefined
               }
               onClick={() => {
