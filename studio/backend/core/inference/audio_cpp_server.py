@@ -573,6 +573,7 @@ class AudioCppServer:
         model_path: str,
         *,
         force_cpu: bool = False,
+        gpu_index: Optional[int] = None,
         cancel_event: Optional[threading.Event] = None,
         on_process: Optional[Any] = None,
     ) -> "AudioCppServer":
@@ -581,7 +582,12 @@ class AudioCppServer:
         problem = model_runtime_problem(model, binary)
         if problem:
             raise AudioCppUnavailableError(problem)
-        options = dict(force_cpu = force_cpu, cancel_event = cancel_event, on_process = on_process)
+        options = dict(
+            force_cpu = force_cpu,
+            gpu_index = gpu_index,
+            cancel_event = cancel_event,
+            on_process = on_process,
+        )
         if audio_cpp_full_runtime.needs_full(binary, model):
             binary = audio_cpp_full_runtime.full_binary(binary, cancel_event)
         try:
@@ -606,6 +612,7 @@ class AudioCppServer:
         model_path: str,
         *,
         force_cpu: bool,
+        gpu_index: Optional[int] = None,
         cancel_event: Optional[threading.Event],
         on_process: Optional[Any],
         model_id: Optional[str] = None,
@@ -621,11 +628,26 @@ class AudioCppServer:
             "mode": "offline",
         }
         entry.update(model.model_options)
-        device = vulkan_amd_device(binary) if backend == "vulkan" else None
+        device = (
+            gpu_index
+            if backend == "vulkan" and gpu_index is not None and not force_cpu
+            else (vulkan_amd_device(binary) if backend == "vulkan" else None)
+        )
+        child_gpu_index = (
+            gpu_index if backend != "vulkan" and gpu_index is not None and not force_cpu else None
+        )
         for attempt in range(1, _START_ATTEMPTS + 1):
             try:
                 return cls._start_once(
-                    model, model_id, backend, binary, entry, cancel_event, on_process, device
+                    model,
+                    model_id,
+                    backend,
+                    binary,
+                    entry,
+                    cancel_event,
+                    on_process,
+                    device,
+                    child_gpu_index,
                 )
             except _LostPortError as lost:
                 if (
@@ -651,6 +673,7 @@ class AudioCppServer:
         cancel_event: Optional[threading.Event],
         on_process: Optional[Any],
         device: Optional[int] = None,
+        gpu_index: Optional[int] = None,
     ) -> "AudioCppServer":
         config_dir = Path(tempfile.mkdtemp(prefix = "unsloth-audiocpp-"))
         reservation, port = _reserve_free_port()
@@ -691,6 +714,9 @@ class AudioCppServer:
                 "Unsloth is shutting down; not starting audiocpp_server."
             )
         env = child_env(binary)
+        if gpu_index is not None:
+            from core.inference.audio_device import mask_accelerators_for_gpu_audio
+            mask_accelerators_for_gpu_audio(env, gpu_index)
         if model.family in _NO_CUDA_GRAPH_FAMILIES:
             env.setdefault("GGML_CUDA_DISABLE_GRAPHS", "1")
         if backend == "vulkan" and audio_cpp_full_runtime.is_slim(binary):
