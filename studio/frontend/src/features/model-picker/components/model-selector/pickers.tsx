@@ -2502,13 +2502,13 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
             onClick={() => {
               const a = actions.get();
               if (isDirectGguf) {
-                a.select(m.id, localDirectGgufMeta(m.task, m.is_strata_ple));
+                a.select(m.id, localDirectGgufMeta(m.task, m.is_strata_ple, m.path));
               } else if (isGguf) {
                 a.toggleGgufExpanded(m.id);
               } else {
                 a.select(
                   m.id,
-                  localModelMeta(false, m.task, m.audio_type, m.opaque === true),
+                  localModelMeta(false, m.task, m.audio_type, m.opaque === true, m.path),
                 );
               }
             }}
@@ -2550,9 +2550,9 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
             <ModelLoadSettingsAction
               ariaLabel={`Inference settings for ${name}`}
               onConfigure={() =>
-                actions.get().configure(m.id, localDirectGgufMeta(m.task, m.is_strata_ple))
+                actions.get().configure(m.id, localDirectGgufMeta(m.task, m.is_strata_ple, m.path))
               }
-              savedFor={modelConfigTarget(m.id, localDirectGgufMeta(m.task, m.is_strata_ple))}
+              savedFor={modelConfigTarget(m.id, localDirectGgufMeta(m.task, m.is_strata_ple, m.path))}
             />
           )}
           {!isGguf && canConfigure && (
@@ -2563,12 +2563,12 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
                   .get()
                   .configure(
                     m.id,
-                    localModelMeta(false, m.task, m.audio_type, m.opaque === true),
+                    localModelMeta(false, m.task, m.audio_type, m.opaque === true, m.path),
                   )
               }
               savedFor={modelConfigTarget(
                 m.id,
-                localModelMeta(false, m.task, m.audio_type, m.opaque === true),
+                localModelMeta(false, m.task, m.audio_type, m.opaque === true, m.path),
               )}
             />
           )}
@@ -3910,6 +3910,7 @@ function localModelMeta(
   pipelineTag?: string | null,
   audioType?: string | null,
   familyOverrideRequired = false,
+  localPath?: string,
 ): ModelSelectorChangeMeta {
   return {
     source: "local",
@@ -3919,14 +3920,16 @@ function localModelMeta(
     pipelineTag: pipelineTag ?? null,
     audioType: audioType ?? null,
     familyOverrideRequired,
+    ...(localPath ? { localPath } : {}),
   };
 }
 
 function localDirectGgufMeta(
   pipelineTag?: string | null,
   isStrataPle?: boolean,
+  localPath?: string,
 ): ModelSelectorChangeMeta {
-  return { ...localModelMeta(true, pipelineTag), ...(isStrataPle && { isStrataPle }) };
+  return { ...localModelMeta(true, pipelineTag, undefined, false, localPath), ...(isStrataPle && { isStrataPle }) };
 }
 
 function hubRepoUrl(id: string | null | undefined): string | undefined {
