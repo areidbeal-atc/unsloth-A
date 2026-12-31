@@ -217,6 +217,7 @@ export const SETTINGS_SEARCH_INDEX: Record<SettingsTab, TranslationKey[]> = {
     "settings.chat.showLinkPreviews",
     "settings.chat.inlineEditResponse",
     "settings.chat.showReplyTimes",
+    "settings.chat.rightToLeftLayout",
     "settings.chat.showGenerationDetails",
     "settings.chat.generationStatsUpdates",
     "settings.chat.groups.menu.title",
@@ -641,6 +642,7 @@ export const SETTINGS_SEARCH_KEYWORDS: Partial<
   "settings.resources.llamaBackend.customPath.label":
     "settings.resources.llamaBackend.customPath.hint",
   "settings.chat.showReplyTimes": "settings.chat.showReplyTimesKeywords",
+  "settings.chat.rightToLeftLayout": "settings.chat.rightToLeftLayoutDescription",
   "settings.chat.showGenerationDetails": "settings.chat.showGenerationDetailsKeywords",
   "settings.chat.generationStatsUpdates": "settings.chat.generationStatsUpdatesKeywords",
   "settings.apiKeys.mcp.title": "settings.apiKeys.mcp.keywords",
