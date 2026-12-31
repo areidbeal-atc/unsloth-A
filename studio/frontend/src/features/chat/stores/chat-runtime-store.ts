@@ -3552,6 +3552,7 @@ type ContextUsageSnapshot = {
   cacheWriteTokens?: number;
   modelId?: string;
   reasoningKey?: string;
+  generativeUi?: import("../../generative-ui/types").GenerativeUiMode;
   estimated?: boolean;
 };
 
