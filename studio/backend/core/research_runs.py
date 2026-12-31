@@ -2313,6 +2313,8 @@ class ResearchSupervisor:
                 if not_opened is not None:
                     not_opened.extend(refused)
                 continue
+            if is_unreadable_page(body):
+                continue
             body, read_to, total = _page_part(body)
             body = _clean_scraped_text(body)
             if not body:
