@@ -488,21 +488,52 @@ def torch_tree_chunk_gated_delta_rule(
     return torch.cat(outs, dim = 1), None
 
 
+# TRL's copies where the table's pick is 3 to 6% slower than the best (RTX 3060, 3090): they time their variants.
+_TRL_TIMED_KERNELS = frozenset(
+    ("prepare_wy_repr_bwd_kernel", "chunk_fwd_kernel_o", "chunk_bwd_kernel_dv_local")
+)
+
+
+def use_fla_autotuner(kernels):
+    """TRL's gated delta kernels are fla's: under fla's autotuner they take its measured configs, not compile all."""
+    try:
+        from ..import_fixes import _is_rocm_torch
+
+        if _is_rocm_torch(torch):
+            return kernels  # not measured on AMD cards
+        from fla.ops.utils.cache import CachedAutotuner
+
+        plain = CachedAutotuner.__base__
+        for kernel in vars(kernels).values():
+            # @triton.heuristics wraps the autotuner of the gate's cumulative sum.
+            tuner = kernel if type(kernel) is plain else getattr(kernel, "fn", None)
+            if type(tuner) is plain and hasattr(tuner, "keys"):
+                name = tuner.fn.fn.__name__
+                tuner.kernel_name = f"tree_{name}" if name in _TRL_TIMED_KERNELS else name
+                tuner.__class__ = CachedAutotuner
+    except Exception:
+        pass  # TRL's own autotune
+    return kernels
+
+
 @functools.lru_cache(maxsize = None)
 def _trl_tree_ops():
     try:
         import inspect
 
+        from trl.kernels import tree_gated_delta_rule
         from trl.kernels.tree_gated_delta_rule import (
             tree_causal_conv1d,
             tree_chunk_gated_delta_rule,
         )
+
         first = [
             next(iter(inspect.signature(f).parameters))
             for f in (tree_causal_conv1d, tree_chunk_gated_delta_rule)
         ]
     except Exception:
         return None
+    use_fla_autotuner(tree_gated_delta_rule)
     # TRL < 1.19 takes (hidden_states, ..., tree, conv), not the stock op first: use the torch tree there.
     if first != ["conv", "chunk"]:
         return None
