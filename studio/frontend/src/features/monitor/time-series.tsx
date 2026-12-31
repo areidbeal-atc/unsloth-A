@@ -12,6 +12,8 @@ export interface ChartSeries {
   values: readonly (number | null)[];
   fill?: boolean;
   beside?: boolean;
+  sensor?: string;
+  breaks?: readonly boolean[];
 }
 
 const VIEW_W = 1000;
@@ -83,6 +85,7 @@ function seriesPaths(
 export function TimeSeriesChart({
   times,
   gaps,
+  breaks,
   series,
   windowMs: maxWindowMs,
   max,
@@ -94,12 +97,13 @@ export function TimeSeriesChart({
 }: {
   times: readonly number[];
   gaps?: readonly (boolean | undefined)[];
+  breaks?: readonly boolean[];
   series: readonly ChartSeries[];
   windowMs: number;
   max: number;
   className?: string;
   gridLines?: number;
-  formatValue?: (value: number | null) => string;
+  formatValue?: (value: number | null, index: number, series: ChartSeries) => string;
   formatTime?: (t: number) => string;
   ariaLabel: string;
 }): ReactElement {
@@ -204,7 +208,7 @@ export function TimeSeriesChart({
                 end,
                 windowMs,
                 max,
-                gaps,
+                entry.breaks ?? breaks ?? gaps,
               );
               return (
                 <g key={entry.label}>
@@ -262,7 +266,7 @@ export function TimeSeriesChart({
                     flexBasis: `calc(${(hoverX > 0.5 ? 1 - hoverX : hoverX) * 100}% + 8px)`,
                   }}
                 />
-                <div className="flex min-w-28 shrink-0 flex-col gap-0.5 rounded-md border border-border/60 bg-popover px-2.5 py-1.5 text-ui-11 shadow-md">
+                <div className="flex min-w-28 max-w-full shrink-0 flex-col gap-0.5 rounded-md border border-border/60 bg-popover px-2.5 py-1.5 text-ui-11 shadow-md">
                   {formatTime && (
                     <span className="text-muted-foreground tabular-nums">
                       {formatTime(times[hover])}
@@ -286,11 +290,11 @@ export function TimeSeriesChart({
                         <span className="max-w-40 truncate text-muted-foreground">
                           {entry.label}
                         </span>
-                        <span className="ml-auto pl-2 font-medium tabular-nums text-foreground">
-                          {formatValue(entry.values[hover] ?? null)}
+                        <span className="ml-auto flex min-w-0 flex-wrap justify-end gap-x-1 pl-2 font-medium tabular-nums text-foreground">
+                          <span>{formatValue(entry.values[hover] ?? null, hover, entry)}</span>
                           {extra && extra.values[hover] != null ? (
-                            <span className="font-normal text-muted-foreground">
-                              {` · ${extra.label} ${formatValue(extra.values[hover])}`}
+                            <span className="inline-block font-normal text-muted-foreground">
+                              {` · ${extra.label} ${formatValue(extra.values[hover], hover, extra)}`}
                             </span>
                           ) : null}
                         </span>
