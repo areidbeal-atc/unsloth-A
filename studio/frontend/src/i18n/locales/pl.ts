@@ -1537,6 +1537,7 @@ export const pl = {
       settings: "Ustawienia",
       api: "API",
       apiMonitor: "Monitor API",
+      benchmarks: "Testy wydajności",
       lightMode: "Tryb jasny",
       darkMode: "Tryb ciemny",
       guidedTour: "Przewodnik",
